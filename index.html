@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chord Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #18181b;
+    --surface2: #222228;
+    --border: #2e2e36;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --text: #e8e6e0;
+    --text-dim: #7a786e;
+    --text-mid: #b0ad9e;
+    --black-key: #1a1a1f;
+    --white-key: #f0ede4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* Root selector */
+  .root-selector {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .root-btn {
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-mid);
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+
+  .root-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .root-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Modifier selector */
+  .modifier-selector {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .mod-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+
+  .mod-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .mod-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200, 169, 110, 0.08);
+  }
+
+  /* Chord grid */
+  .chord-grid {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .chord-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chord-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .chord-card:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+    transform: translateY(-2px);
+  }
+
+  .chord-card:hover::before {
+    opacity: 1;
+  }
+
+  .chord-card.highlighted {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .chord-card.highlighted::before {
+    opacity: 1;
+  }
+
+  .chord-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--accent2);
+    margin-bottom: 6px;
+  }
+
+  .chord-type {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .chord-notes {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .note-pill {
+    padding: 3px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-size: 0.75rem;
+    color: var(--text-mid);
+    letter-spacing: 0.05em;
+  }
+
+  .note-pill.root {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Mini piano keyboard */
+  .mini-piano {
+    margin-top: 14px;
+    position: relative;
+    height: 36px;
+    display: flex;
+  }
+
+  .piano-wrap {
+    position: relative;
+    display: flex;
+    width: 100%;
+  }
+
+  .wkey {
+    flex: 1;
+    height: 36px;
+    background: var(--white-key);
+    border: 1px solid #ccc;
+    border-radius: 0 0 3px 3px;
+    position: relative;
+    transition: background 0.1s;
+  }
+
+  .wkey.lit {
+    background: var(--accent);
+  }
+
+  .bkey {
+    position: absolute;
+    width: 55%;
+    height: 22px;
+    background: var(--black-key);
+    border-radius: 0 0 2px 2px;
+    z-index: 2;
+    top: 0;
+    border: 1px solid #000;
+    transition: background 0.1s;
+  }
+
+  .bkey.lit {
+    background: var(--accent);
+  }
+
+  /* Section label */
+  .section-label {
+    max-width: 900px;
+    margin: 0 auto 16px;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  .no-results {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 60px;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+
+  @media (max-width: 500px) {
+    .chord-grid { grid-template-columns: 1fr 1fr; }
+    .chord-name { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Chord Finder</h1>
+  <p>コード構成音リファレンス</p>
+</header>
+
+<div class="root-selector" id="rootSelector"></div>
+<div class="modifier-selector" id="modSelector"></div>
+<div class="section-label" id="sectionLabel">— Select a root note —</div>
+<div class="chord-grid" id="chordGrid"></div>
+
+<script>
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_DISPLAY = {
+  'C#': 'C#/D♭', 'D#': 'D#/E♭', 'F#': 'F#/G♭', 'G#': 'G#/A♭', 'A#': 'A#/B♭'
+};
+
+function noteAt(root, interval) {
+  const ri = NOTES.indexOf(root);
+  return NOTES[(ri + interval) % 12];
+}
+
+// chord definitions: [name, type-label, intervals]
+const CHORD_DEFS = [
+  ['', 'メジャー',         [0,4,7]],
+  ['m', 'マイナー',        [0,3,7]],
+  ['7', 'ドミナント7th',   [0,4,7,10]],
+  ['M7', 'メジャー7th',    [0,4,7,11]],
+  ['m7', 'マイナー7th',    [0,3,7,10]],
+  ['m7♭5', 'ハーフディミニッシュ', [0,3,6,10]],
+  ['dim', 'ディミニッシュ', [0,3,6]],
+  ['dim7', 'ディミニッシュ7th', [0,3,6,9]],
+  ['aug', 'オーギュメント', [0,4,8]],
+  ['sus2', 'サスペンデッド2nd', [0,2,7]],
+  ['sus4', 'サスペンデッド4th', [0,5,7]],
+  ['add9', 'アド9th',      [0,4,7,14]],
+  ['6', '6th',             [0,4,7,9]],
+  ['m6', 'マイナー6th',    [0,3,7,9]],
+  ['9', '9th',             [0,4,7,10,14]],
+  ['m9', 'マイナー9th',    [0,3,7,10,14]],
+  ['M9', 'メジャー9th',    [0,4,7,11,14]],
+  ['11', '11th',           [0,4,7,10,14,17]],
+  ['13', '13th',           [0,4,7,10,14,17,21]],
+  ['5', 'パワーコード',    [0,7]],
+];
+
+// Filter categories
+const FILTERS = [
+  { label: '全て', key: 'all' },
+  { label: 'トライアド', key: 'triad' },
+  { label: '7th系', key: '7th' },
+  { label: 'sus / add', key: 'sus' },
+  { label: '拡張', key: 'ext' },
+];
+
+const FILTER_MAP = {
+  all:   () => true,
+  triad: ([s]) => ['','m','dim','aug','5'].includes(s),
+  '7th': ([s]) => ['7','M7','m7','m7♭5','dim7','6','m6'].includes(s),
+  sus:   ([s]) => ['sus2','sus4','add9'].includes(s),
+  ext:   ([s]) => ['9','m9','M9','11','13'].includes(s),
+};
+
+let selectedRoot = 'C';
+let selectedFilter = 'all';
+
+// White key indices in octave
+const WHITE_INDICES = [0,2,4,5,7,9,11]; // C D E F G A B
+const BLACK_POS = {1: 0, 3: 1, 6: 3, 8: 4, 10: 5}; // semitone: white-key-position
+
+function renderRootSelector() {
+  const el = document.getElementById('rootSelector');
+  const roots = ['C','D','E','F','G','A','B'];
+  el.innerHTML = roots.map(r =>
+    `<button class="root-btn ${r === selectedRoot ? 'active' : ''}" onclick="selectRoot('${r}')">${r}</button>`
+  ).join('');
+}
+
+function renderModSelector() {
+  const el = document.getElementById('modSelector');
+  el.innerHTML = FILTERS.map(f =>
+    `<button class="mod-btn ${f.key === selectedFilter ? 'active' : ''}" onclick="selectFilter('${f.key}')">${f.label}</button>`
+  ).join('');
+}
+
+function renderChords() {
+  const grid = document.getElementById('chordGrid');
+  const label = document.getElementById('sectionLabel');
+
+  const filtered = CHORD_DEFS.filter(d => FILTER_MAP[selectedFilter](d));
+  label.textContent = `— ${selectedRoot} のコード一覧 (${filtered.length}件) —`;
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="no-results">No chords found</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(([suffix, typeName, intervals]) => {
+    const notes = intervals.map(i => noteAt(selectedRoot, i % 12));
+    const chordLabel = selectedRoot + suffix;
+    const notesPills = notes.map((n, i) =>
+      `<span class="note-pill ${i===0?'root':''}">${n}</span>`
+    ).join('');
+    const piano = renderPiano(notes);
+    return `
+      <div class="chord-card">
+        <div class="chord-name">${chordLabel}</div>
+        <div class="chord-type">${typeName}</div>
+        <div class="chord-notes">${notesPills}</div>
+        ${piano}
+      </div>`;
+  }).join('');
+}
+
+function renderPiano(litNotes) {
+  // render one octave (C to B)
+  const whites = WHITE_INDICES.map((si, wi) => {
+    const note = NOTES[si];
+    const lit = litNotes.includes(note) ? ' lit' : '';
+    return `<div class="wkey${lit}" data-wi="${wi}"></div>`;
+  }).join('');
+
+  // black keys
+  const blacks = Object.entries(BLACK_POS).map(([si, wi]) => {
+    const note = NOTES[parseInt(si)];
+    const lit = litNotes.includes(note) ? ' lit' : '';
+    // position: wi*wkw + wkw*0.6 (approximately)
+    const pct = (wi / 7 * 100) + (1/7 * 60) + '%';
+    return `<div class="bkey${lit}" style="left:${pct}; width:${1/7*55}%"></div>`;
+  }).join('');
+
+  return `<div class="mini-piano"><div class="piano-wrap" style="position:relative">${whites}${blacks}</div></div>`;
+}
+
+function selectRoot(r) {
+  selectedRoot = r;
+  renderRootSelector();
+  renderChords();
+}
+
+function selectFilter(f) {
+  selectedFilter = f;
+  renderModSelector();
+  renderChords();
+}
+
+// Init
+renderRootSelector();
+renderModSelector();
+renderChords();
+</script>
+</body>
+</html>
